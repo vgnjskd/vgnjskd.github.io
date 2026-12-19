@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>倒数猫</title>
+<!-- iOS 添加到主屏幕 / PWA 全屏适配 -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffffff">
+<link rel="apple-touch-icon" href="assets/app-icon.png">
+<link rel="manifest" href='data:application/manifest+json,{"name":"倒数猫","short_name":"倒数猫","display":"standalone","orientation":"portrait","background_color":"#ffffff","theme_color":"#ffffff","icons":[{"src":"assets/app-icon.png","sizes":"180x180","type":"image/png"}]}'>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap">
+<style>
+  :root{
+    --page-bg:#ffffff;
+    --ink:#1e2233;
+    --sub:#6b7186;
+    --line:rgba(31,38,68,.14);
+    --accent:#3b7bf0;
+    --accent-soft:rgba(59,123,240,.12);
+    --danger:#e25555;
+    --radius:24px;
+    --glass-bg:rgba(244,247,252,.7);
+    --glass-bg-strong:rgba(255,255,255,.84);
+    --glass-border:rgba(31,38,68,.14);
+    --glass-hi:rgba(255,255,255,.95);
+    --glass-shadow:0 12px 30px rgba(31,38,68,.13),0 2px 8px rgba(31,38,68,.06);
+    --glass-inner:inset 0 0 0 1px rgba(255,255,255,.55);
+    --control-bg:rgba(31,38,68,.07);
+    --control-bg-active:rgba(31,38,68,.12);
+    --divider:rgba(31,38,68,.18);
+    --mask-bg:rgba(31,38,68,.28);
+    --inner-bottom:rgba(31,38,68,.05);
+    --blur:blur(26px) saturate(170%);
+    --spring:cubic-bezier(.34,1.56,.64,1);
+    --spring-pop:cubic-bezier(.28,1.65,.38,1);
+    --ease:cubic-bezier(.22,1,.36,1);
+    color-scheme:light;
+  }
+  /* ===== 深色主题（纯黑底） ===== */
+  body[data-theme="dark"]{
+    --page-bg:#000000;
+    --ink:#f4f6fc;
+    --sub:#a6adc4;
+    --line:rgba(255,255,255,.16);
+    --accent:#6fa8ff;
+    --accent-soft:rgba(111,168,255,.18);
+    --danger:#ff7a7a;
+    --glass-bg:rgba(18,20,28,.62);
+    --glass-bg-strong:rgba(16,18,26,.8);
+    --glass-border:rgba(255,255,255,.16);
+    --glass-hi:rgba(255,255,255,.22);
+    --glass-shadow:0 12px 30px rgba(0,0,0,.6);
+    --glass-inner:inset 0 0 0 1px rgba(255,255,255,.08);
+    --control-bg:rgba(255,255,255,.08);
+    --control-bg-active:rgba(255,255,255,.15);
+    --divider:rgba(255,255,255,.2);
+    --mask-bg:rgba(0,0,0,.62);
+    --inner-bottom:rgba(255,255,255,.08);
+    color-scheme:dark;
+  }
+  body[data-theme="dark"] .orb{opacity:.15}
+  body[data-theme="dark"] .o1{background:#1e4fd6}
+  body[data-theme="dark"] .o2{background:#6d3fd6}
+  body[data-theme="dark"] .o3{background:#c22a52}
+  body[data-theme="dark"] .o4{background:#1f9fb5}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    font-family:"Noto Sans SC",-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--page-bg);
+    background-attachment:fixed;
+    color:var(--ink);
+    max-width:480px;margin:0 auto;min-height:100%;
+    padding-bottom:118px;position:relative;
+    transition:background .3s var(--ease),color .3s var(--ease);
+  }
+  /* 背景淡彩光斑（玻璃衬托层） */
+  .bg-orbs{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;max-width:480px;margin:0 auto}
+  .orb{position:absolute;border-radius:50%;filter:blur(80px);opacity:.55;animation:float 12s ease-in-out infinite}
+  .o1{width:300px;height:300px;background:#bcd6ff;top:-60px;left:-70px}
+  .o2{width:280px;height:280px;background:#ddd0ff;top:30%;right:-90px;animation-delay:-3s}
+  .o3{width:260px;height:260px;background:#ffd3e2;bottom:-60px;left:-40px;animation-delay:-6s}
+  .o4{width:220px;height:220px;background:#c4eef3;bottom:18%;right:16%;animation-delay:-9s}
+  @keyframes float{0%,100%{transform:translateY(0) translateX(0)}50%{transform:translateY(24px) translateX(12px)}}
+
+  /* 通用浅色玻璃材质（顶部高光 + 内圈反光 + 底部弱反光 + 投影） */
+  .glass{
+    background:var(--glass-bg);
+    -webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);
+    border:1px solid var(--glass-border);
+    box-shadow:var(--glass-shadow),var(--glass-inner),inset 0 1px 0 var(--glass-hi),inset 0 -1px 0 var(--inner-bottom);
+  }
+
+  /* ===== 顶部 ===== */
+  header{
+    position:sticky;top:0;z-index:10;
+    padding:22px 18px 12px;position:relative;
+    display:flex;justify-content:space-between;align-items:flex-start;gap:12px;
+  }
+  .header-left{flex:1;min-width:0}
+  .header-actions{display:flex;gap:10px;flex-shrink:0}
+  .greet{font-size:13px;color:var(--sub);letter-spacing:.5px}
+  .title{font-size:26px;font-weight:900;margin-top:2px;letter-spacing:.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+  .title .em{color:var(--accent)}
+  .today{font-size:13px;color:var(--sub);margin-top:4px}
+  .gear-btn{
+    flex-shrink:0;width:44px;height:44px;border-radius:16px;
+    display:flex;align-items:center;justify-content:center;color:var(--ink);
+    cursor:pointer;
+    transition:transform .22s var(--spring),background .2s,color .2s,box-shadow .2s;
+  }
+  .gear-btn:active{transform:scale(.9)}
+  .gear-btn svg{transition:transform .35s var(--spring)}
+  .gear-btn:active svg{transform:rotate(90deg)}
+  .add-top:active svg{transform:rotate(0) scale(1.15)}
+  .add-top.spinning svg{animation:spinOnce .5s var(--spring-pop)}
+  @keyframes spinOnce{from{transform:rotate(0) scale(1)}to{transform:rotate(360deg) scale(1)}}
+
+  /* ===== 列表 ===== */
+  main{padding:6px 18px 0;position:relative;z-index:1}
+  .card{
+    background:var(--glass-bg);
+    -webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);
+    border:1px solid var(--glass-border);
+    box-shadow:var(--glass-shadow),var(--glass-inner),inset 0 1px 0 var(--glass-hi),inset 0 -1px 0 var(--inner-bottom);
+    border-radius:var(--radius);padding:20px 22px;margin-bottom:16px;
+    display:flex;flex-direction:column;gap:10px;position:relative;
+    animation:cardIn .5s var(--spring) both;overflow:hidden;
+    transition:transform .25s var(--spring),background .2s,border-color .2s;
+  }
+  .card:active{transform:scale(.965)}
+  @keyframes cardIn{
+    from{opacity:0;transform:translateY(24px) scale(.92)}
+    to{opacity:1;transform:translateY(0) scale(1)}
+  }
+  .card .bg{
+    position:absolute;inset:0;background-size:cover;background-position:center;z-index:0;
+  }
+  .card::after{
+    content:"";position:absolute;inset:0;z-index:1;
+    background:transparent;
+  }
+  .card>*{position:relative;z-index:2}
+  .card.has-img .card-name,.card.has-img .days,.card.has-img .card-bottom{color:#fff}
+  .card.has-img{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
+  .card.has-img::after{background:linear-gradient(180deg,rgba(10,12,20,.3),rgba(10,12,20,.55))}
+  .card.has-img .tag{color:#fff;background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.3)}
+  .card.has-img .days.unit,.card.has-img .date{color:rgba(255,255,255,.85)}
+  .card-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .card-name{font-size:16px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tag{
+    font-size:11px;color:var(--accent);background:var(--accent-soft);
+    border:1px solid rgba(59,123,240,.3);
+    padding:3px 10px;border-radius:999px;flex-shrink:0;
+  }
+  .card-mid{display:flex;align-items:baseline;gap:10px}
+  .days{font-size:56px;font-weight:900;line-height:1;letter-spacing:1px}
+  .days.unit{font-size:15px;color:var(--sub);font-weight:500}
+  .card-bottom{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--sub)}
+  .date{display:flex;align-items:center;gap:5px}
+  .card-actions{display:flex;gap:8px}
+  .icon-btn{
+    width:32px;height:32px;border-radius:12px;
+    border:1px solid var(--glass-border);
+    background:var(--control-bg);
+    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+    color:var(--sub);font-size:15px;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:inset 0 1px 0 var(--glass-hi);
+    transition:transform .2s var(--spring),background .2s,color .2s;
+  }
+  .icon-btn:active{background:var(--control-bg-active);transform:scale(.88)}
+  .card.past .days{color:var(--sub)}
+  .empty{
+    text-align:center;padding:70px 30px;color:var(--sub);
+  }
+  .empty .big{font-size:40px;margin-bottom:12px}
+  .empty p{font-size:14px;line-height:1.7}
+
+  /* ===== 底部新增按钮 ===== */
+  .fab-wrap{
+    position:fixed;bottom:28px;left:50%;transform:translateX(-50%);
+    max-width:480px;width:100%;display:flex;justify-content:center;z-index:10;
+  }
+  .fab{
+    display:flex;align-items:center;gap:8px;
+    background:linear-gradient(135deg,#3b82f6,#8b5cf6);
+    -webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);
+    border:1px solid rgba(255,255,255,.3);
+    color:#fff;border-radius:999px;
+    padding:14px 26px;font-size:15px;font-weight:600;cursor:pointer;
+    box-shadow:0 12px 28px rgba(59,130,240,.35),inset 0 1px 0 rgba(255,255,255,.3),inset 0 -1px 0 rgba(255,255,255,.1);
+    transition:transform .22s var(--spring),background .2s,box-shadow .2s;
+  }
+  .fab:active{transform:scale(.93)}
+  .fab .plus{font-size:18px;line-height:1;transition:transform .3s var(--spring)}
+  .fab:active .plus{transform:rotate(90deg)}
+
+  /* ===== 详情视图 ===== */
+  body.in-detail header,body.in-detail main,body.in-detail .fab-wrap{display:none}
+  body[data-tab="me"] header,body[data-tab="me"] main,body[data-tab="me"] .fab-wrap{display:none}
+  .detail-view{display:none;min-height:100%;position:relative;z-index:1}
+  .detail-view.show{display:block}
+  .detail-nav{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:22px 18px 10px;
+  }
+  .nav-btn{
+    display:flex;align-items:center;gap:5px;
+    border:1px solid var(--glass-border);
+    background:var(--glass-bg);
+    -webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);
+    color:var(--ink);border-radius:14px;
+    padding:9px 15px;font-size:14px;cursor:pointer;font-family:inherit;
+    box-shadow:var(--glass-inner),inset 0 1px 0 var(--glass-hi),inset 0 -1px 0 var(--inner-bottom);
+    transition:transform .2s var(--spring),background .2s,color .2s;
+  }
+  .nav-btn:active{transform:scale(.92)}
+  .nav-btn.link{color:var(--accent);border-color:rgba(59,123,240,.35);background:var(--accent-soft)}
+  .nav-title{font-size:16px;font-weight:700}
+  .detail-view.show .detail-nav{animation:fadeUp .4s var(--ease) both}
+  .detail-card{
+    margin:18px 18px 0;border-radius:28px;overflow:hidden;
+    background:var(--glass-bg);
+    -webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);
+    border:1px solid var(--glass-border);
+    box-shadow:var(--glass-shadow),var(--glass-inner),inset 0 1px 0 var(--glass-hi),inset 0 -1px 0 var(--inner-bottom);
+    position:relative;animation:detailIn .5s var(--spring) both;
+  }
+  @keyframes detailIn{
+    from{opacity:0;transform:translateY(30px) scale(.93)}
+    to{opacity:1;transform:translateY(0) scale(1)}
+  }
+  @keyframes fadeUp{
+    from{opacity:0;transform:translateY(14px)}
+    to{opacity:1;transform:translateY(0)}
+  }
+  .detail-card .bg{position:absolute;inset:0;background-size:cover;background-position:center;z-index:0}
+  .detail-card::after{content:"";position:absolute;inset:0;z-index:1;background:transparent}
+  .detail-card.has-img{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
+  .detail-card.has-img::after{background:linear-gradient(180deg,rgba(10,12,20,.18),rgba(10,12,20,.42))}
+  .detail-card>*{position:relative;z-index:2}
+  .detail-head{
+    background:var(--glass-bg-strong);
+    -webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);
+    color:var(--ink);padding:18px 22px;
+    font-size:19px;font-weight:700;letter-spacing:.5px;
+    border-bottom:1px solid var(--line);
+    box-shadow:inset 0 1px 0 var(--glass-hi);
+    animation:fadeUp .45s var(--ease) .1s both;
+  }
+  .detail-card.has-img .detail-head{
+    background:rgba(10,12,20,.32);
+    color:#fff;border-bottom-color:rgba(255,255,255,.25);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.18);
+  }
+  .detail-body{padding:34px 22px 26px;text-align:center;animation:fadeUp .5s var(--ease) .18s both}
+  .detail-num{font-size:104px;font-weight:900;line-height:1;letter-spacing:2px;animation:numPop .55s var(--spring) .22s both}
+  @keyframes numPop{
+    from{opacity:0;transform:scale(.7)}
+    to{opacity:1;transform:scale(1)}
+  }
+  .detail-unit{font-size:17px;color:var(--sub);margin-top:12px;font-weight:500}
+  .detail-card.has-img .detail-num,.detail-card.has-img .detail-unit,.detail-card.has-img .detail-target,.detail-card.has-img .detail-target b{color:#fff}
+  .detail-card.has-img .tag{color:#fff;background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.3)}
+  .detail-card.has-img .detail-divider{border-top-color:rgba(255,255,255,.3)}
+  .detail-divider{border-top:1px dashed var(--divider);margin:26px 0 18px}
+  .detail-target{font-size:15px;color:var(--sub)}
+  .detail-target b{color:var(--ink);font-weight:600}
+  .detail-tags{display:flex;justify-content:center;gap:8px;margin-top:16px;flex-wrap:wrap}
+  .detail-actions{display:flex;gap:12px;margin:26px 18px 0;animation:fadeUp .45s var(--ease) .26s both}
+  .detail-actions .btn{flex:1}
+  .detail-actions .btn.danger{flex:1}
+
+  /* ===== 弹窗 ===== */
+  .mask{
+    position:fixed;inset:0;background:var(--mask-bg);
+    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+    z-index:20;display:flex;align-items:flex-end;justify-content:center;
+    visibility:hidden;opacity:0;transition:opacity .32s var(--ease),visibility .32s;
+  }
+  .mask.show{visibility:visible;opacity:1}
+  .sheet{
+    background:var(--glass-bg-strong);
+    -webkit-backdrop-filter:blur(28px) saturate(160%);backdrop-filter:blur(28px) saturate(160%);
+    border:1px solid var(--glass-border);
+    box-shadow:0 -10px 40px rgba(31,38,68,.18),var(--glass-inner),inset 0 1px 0 var(--glass-hi);
+    width:100%;max-width:480px;border-radius:28px 28px 0 0;
+    padding:22px 22px 30px;animation:sheetIn .55s var(--spring-pop) both;
+  }
+  @keyframes sheetIn{
+    0%{opacity:0;transform:translateY(100%) scale(.88)}
+    42%{opacity:1;transform:translateY(-5%) scale(1.025)}
+    68%{opacity:1;transform:translateY(2%) scale(.995)}
+    100%{opacity:1;transform:translateY(0) scale(1)}
+  }
+  .sheet h3{font-size:18px;font-weight:700;margin-bottom:18px;animation:cardIn .5s var(--spring) .06s both}
+  .field{margin-bottom:16px;animation:cardIn .5s var(--spring) .12s both}
+  .field:nth-of-type(2){animation-delay:.16s}
+  .field:nth-of-type(3){animation-delay:.20s}
+  .field:nth-of-type(4){animation-delay:.24s}
+  .sheet .btns{animation:cardIn .5s var(--spring) .3s both}
+  .field label{display:block;font-size:13px;color:var(--sub);margin-bottom:8px}
+  .field input{
+    width:100%;border:1px solid var(--glass-border);border-radius:14px;
+    padding:13px 14px;font-size:15px;font-family:inherit;
+    background:var(--control-bg);color:var(--ink);outline:none;
+    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  }
+  .field input:focus{border-color:var(--accent);background:var(--control-bg-active)}
+  .field input::placeholder{color:var(--sub)}
+  .seg{display:flex;gap:8px;flex-wrap:wrap}
+  .seg span{
+    font-size:13px;padding:9px 14px;border-radius:999px;
+    border:1px solid var(--glass-border);
+    color:var(--sub);cursor:pointer;background:var(--control-bg);
+    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+    transition:transform .2s var(--spring),background .2s,color .2s,border-color .2s;
+  }
+  .seg span:active{transform:scale(.9)}
+  .seg span.on{color:var(--accent);border-color:rgba(59,123,240,.4);background:var(--accent-soft);font-weight:600}
+  .img-pick{display:flex;align-items:center;gap:12px}
+  .img-thumb{
+    width:72px;height:72px;border-radius:18px;border:1px solid var(--glass-border);
+    background:var(--control-bg);background-size:cover;background-position:center;flex-shrink:0;
+    display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:11px;text-align:center;
+    box-shadow:inset 0 1px 0 var(--glass-hi);
+  }
+  .img-opts{display:flex;flex-direction:column;gap:8px}
+  .img-opts button{
+    border:1px solid var(--glass-border);background:var(--control-bg);
+    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+    color:var(--ink);border-radius:12px;
+    padding:9px 14px;font-size:13px;cursor:pointer;font-family:inherit;
+    transition:transform .2s var(--spring),background .2s,color .2s;
+  }
+  .img-opts button:active{transform:scale(.93)}
+  .img-opts button.danger{color:var(--danger)}
+  .btns{display:flex;gap:12px;margin-top:22px}
+  .btn{flex:1;padding:14px;border-radius:16px;font-size:15px;font-weight:600;cursor:pointer;border:none;font-family:inherit;
+    transition:transform .22s var(--spring),background .2s,box-shadow .2s;}
+  .btn:active{transform:scale(.94)}
+  .btn.ghost{
+    background:var(--control-bg);color:var(--ink);
+    border:1px solid var(--glass-border);
+    -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  }
+  .btn.primary{
+    background:linear-gradient(135deg,#3b82f6,#8b5cf6);color:#fff;
+    box-shadow:0 8px 20px rgba(59,130,246,.35),inset 0 1px 0 rgba(255,255,255,.3);
+  }
+  .btn.danger{background:rgba(226,85,85,.1);color:var(--danger);border:1px solid rgba(226,85,85,.25);flex:0 0 42%}
+
+  /* ===== 设置面板 ===== */
+  .setting-list{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+  .setting-list .setting-item{animation:cardIn .5s var(--spring) both}
+  .setting-list .setting-item:nth-child(1){animation-delay:.08s}
+  .setting-list .setting-item:nth-child(2){animation-delay:.13s}
+  .setting-list .setting-item:nth-child(3){animation-delay:.18s}
+  .setting-list .setting-item:nth-child(4){animation-delay:.23s}
+  .setting-list .setting-item:nth-child(5){animation-delay:.28s}
+  .setting-list .setting-item:nth-child(6){animation-delay:.33s}
+  .setting-item{
+    display:flex;justify-content:space-between;align-items:center;gap:10px;
+    width:100%;padding:15px 16px;border-radius:16px;
+    border:1px solid var(--glass-border);background:var(--control-bg);
+    -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+    color:var(--ink);font-size:15px;font-weight:500;font-family:inherit;cursor:pointer;
+    box-shadow:var(--glass-inner),inset 0 1px 0 var(--glass-hi);
+    transition:transform .2s var(--spring),background .2s,color .2s;
+  }
+  .setting-item:active{transform:scale(.97)}
+  .setting-item.danger{color:var(--danger);background:rgba(226,85,85,.08);border-color:rgba(226,85,85,.22)}
+  .setting-arrow{color:var(--sub);font-size:18px;line-height:1}
+  .setting-item.danger .setting-arrow{color:var(--danger)}
+  .setting-note{font-size:12px;color:var(--sub);text-align:center;margin-bottom:6px}
+  /* 主题开关 */
+  .switch{
+    flex-shrink:0;width:48px;height:28px;border-radius:999px;
+    background:var(--control-bg-active);border:1px solid var(--glass-border);
+    position:relative;transition:background .25s var(--ease),border-color .25s;
+  }
+  .switch .knob{
+    position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;
+    background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.25);
+    transition:transform .28s var(--spring-pop);
+  }
+  body[data-theme="dark"] .switch{background:linear-gradient(135deg,#3b82f6,#8b5cf6);border-color:rgba(255,255,255,.25)}
+  body[data-theme="dark"] .switch .knob{transform:translateX(20px)}
+  .theme-label{display:flex;align-items:center;gap:8px}
+  .theme-icon{font-size:16px}
+  /* 只读版本项 */
+  .setting-item.static{cursor:default}
+  .setting-item.static:active{transform:none}
+  .version-tag{font-size:13px;color:var(--sub);font-weight:500}
+  /* 反馈弹窗 */
+  .field textarea{
+    width:100%;border:1px solid var(--glass-border);border-radius:14px;
+    padding:13px 14px;font-size:15px;font-family:inherit;resize:none;height:110px;
+    background:var(--control-bg);color:var(--ink);outline:none;line-height:1.6;
+    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  }
+  .field textarea:focus{border-color:var(--accent);background:var(--control-bg-active)}
+  .field textarea::placeholder{color:var(--sub)}
+  .about-block{
+    border:1px solid var(--glass-border);background:var(--control-bg);
+    border-radius:16px;padding:14px 16px;margin-bottom:16px;
+    -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+    box-shadow:var(--glass-inner),inset 0 1px 0 var(--glass-hi);
+    display:flex;flex-direction:column;gap:6px;
+    animation:cardIn .5s var(--spring) .08s both;
+  }
+  .about-block .row{display:flex;justify-content:space-between;font-size:13px}
+  .about-block .row b{color:var(--ink);font-weight:600}
+  .about-block .row span{color:var(--sub)}
+
+  /* ===== 底部 Tab ===== */
+  .tab-bar{
+    position:fixed;bottom:18px;left:50%;transform:translateX(-50%);
+    width:calc(100% - 32px);max-width:448px;z-index:15;
+    display:flex;gap:6px;padding:8px;
+    background:var(--glass-bg-strong);
+    -webkit-backdrop-filter:blur(28px) saturate(160%);backdrop-filter:blur(28px) saturate(160%);
+    border:1px solid var(--glass-border);border-radius:24px;
+    box-shadow:var(--glass-shadow),var(--glass-inner),inset 0 1px 0 var(--glass-hi);
+  }
+  body.in-detail .tab-bar{display:none}
+  .tab{
+    flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;
+    border:none;background:transparent;color:var(--sub);font-family:inherit;
+    font-size:12px;font-weight:500;cursor:pointer;padding:8px 0;border-radius:16px;
+    transition:color .2s var(--ease),background .2s,transform .2s var(--spring);
+  }
+  .tab svg{transition:transform .3s var(--spring)}
+  .tab:active{transform:scale(.93)}
+  .tab.on{color:var(--accent);background:var(--accent-soft)}
+  .tab.on svg{transform:translateY(-1px)}
+
+  /* ===== 我的页 ===== */
+  .me-view{display:none;padding:6px 18px 0;position:relative;z-index:1}
+  body[data-tab="me"] .me-view{display:block}
+  .profile-card{
+    display:flex;flex-direction:column;align-items:center;gap:12px;
+    padding:28px 22px;margin-bottom:16px;text-align:center;
+  }
+  .avatar{
+    width:72px;height:72px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-size:28px;font-weight:900;color:#fff;
+    background:linear-gradient(135deg,#3b82f6,#8b5cf6);
+    box-shadow:0 8px 20px rgba(59,130,240,.3),inset 0 1px 0 rgba(255,255,255,.3);
+  }
+  .profile-name{font-size:19px;font-weight:700}
+  .profile-sub{font-size:13px;color:var(--sub)}
+  .stat-row{display:flex;gap:12px;width:100%;margin-top:6px}
+  .stat-box{
+    flex:1;border:1px solid var(--glass-border);background:var(--control-bg);
+    border-radius:16px;padding:14px 8px;
+  }
+  .stat-box .num{font-size:22px;font-weight:900;color:var(--ink)}
+  .stat-box .lbl{font-size:12px;color:var(--sub);margin-top:3px}
+  .me-menu{display:flex;flex-direction:column;gap:10px}
+  .me-menu .setting-item{width:100%}
+  .auth-card{padding:24px 22px}
+  /* 我的页入场：与主页卡片同一套 cardIn 动画 */
+  .me-view .auth-card,
+  .me-view .profile-card{animation:cardIn .5s var(--spring) both}
+  .me-view .stat-box{animation:cardIn .5s var(--spring) both}
+  .me-view .stat-box:nth-child(1){animation-delay:.08s}
+  .me-view .stat-box:nth-child(2){animation-delay:.14s}
+  .me-view .me-menu .setting-item{animation:cardIn .5s var(--spring) both}
+  .me-view .me-menu .setting-item:nth-child(1){animation-delay:.12s}
+  .me-view .me-menu .setting-item:nth-child(2){animation-delay:.18s}
+  .me-view .me-menu .setting-item:nth-child(3){animation-delay:.24s}
+  .me-view .me-menu .setting-item:nth-child(4){animation-delay:.30s}
+  .me-view .me-menu .setting-item:nth-child(5){animation-delay:.36s}
+  .me-view .me-menu .setting-item:nth-child(6){animation-delay:.42s}
+  .auth-title{font-size:20px;font-weight:800;margin-bottom:4px}
+  .auth-sub{font-size:13px;color:var(--sub);margin-bottom:20px}
+  .auth-switch{margin-top:16px;text-align:center;font-size:13px;color:var(--sub)}
+  .auth-switch a{color:var(--accent);cursor:pointer;text-decoration:none;font-weight:600}
+  .auth-switch a:active{opacity:.7}
+</style>
+</head>
+<body data-tab="home">
+
+<div class="bg-orbs">
+  <div class="orb o1"></div>
+  <div class="orb o2"></div>
+  <div class="orb o3"></div>
+  <div class="orb o4"></div>
+</div>
+
+<header>
+  <div class="header-left">
+    <div class="greet" id="greet">你好</div>
+    <div class="title" id="homeTitle">倒数<span class="em">猫</span></div>
+    <div class="today" id="todayLine"></div>
+  </div>
+  <div class="header-actions">
+    <button class="glass gear-btn add-top" id="topAddBtn" title="添加倒数日" aria-label="添加倒数日">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+    <button class="glass gear-btn" id="settingsBtn" title="设置" aria-label="设置">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="list"></main>
+
+<!-- ===== 我的页 ===== -->
+<div class="me-view" id="meView">
+  <!-- 未登录 -->
+  <div class="glass auth-card" id="authBlock">
+    <div class="auth-title" id="authTitle">登录</div>
+    <div class="auth-sub" id="authSub">登录后在本机保存你的倒数日数据</div>
+    <div class="field">
+      <label>用户名</label>
+      <input id="auName" type="text" maxlength="16" placeholder="3-16 位字母 / 数字 / 中文">
+    </div>
+    <div class="field">
+      <label>密码</label>
+      <input id="auPwd" type="password" maxlength="32" placeholder="至少 4 位">
+    </div>
+    <div class="field" id="auPwd2Wrap" style="display:none">
+      <label>确认密码</label>
+      <input id="auPwd2" type="password" maxlength="32" placeholder="再次输入密码">
+    </div>
+    <div class="btns">
+      <button class="btn primary" id="auSubmit">登录</button>
+    </div>
+    <div class="auth-switch" id="auSwitchLine">还没有账号？<a id="auSwitch">去注册</a></div>
+  </div>
+
+  <!-- 已登录 -->
+  <div id="profileBlock" style="display:none">
+    <div class="glass profile-card">
+      <div class="avatar" id="meAvatar">U</div>
+      <div class="profile-name" id="meName">用户</div>
+      <div class="profile-sub" id="meMeta">注册于 —</div>
+      <div class="stat-row">
+        <div class="stat-box"><div class="num" id="meCount">0</div><div class="lbl">倒数日</div></div>
+        <div class="stat-box"><div class="num" id="meUpcoming">0</div><div class="lbl">即将到来</div></div>
+      </div>
+    </div>
+    <div class="me-menu">
+      <button class="setting-item" id="meThemeToggle">
+        <span class="theme-label"><span class="theme-icon" id="meThemeIcon">🌙</span><span id="meThemeText">深色模式</span></span>
+        <span class="switch" id="meThemeSwitch"><span class="knob"></span></span>
+      </button>
+      <button class="setting-item" id="meFeedbackBtn">
+        <span class="theme-label"><span class="theme-icon">💬</span><span>意见反馈</span></span>
+        <span class="setting-arrow">›</span>
+      </button>
+      <div class="setting-item static">
+        <span class="theme-label"><span class="theme-icon">ℹ️</span><span>版本信息</span></span>
+        <span class="version-tag" id="meVersionTag">v1.4.0</span>
+      </div>
+      <button class="setting-item" id="meResetBtn">
+        <span>恢复示例数据</span><span class="setting-arrow">›</span>
+      </button>
+      <button class="setting-item danger" id="meClearBtn">
+        <span>清空我的数据</span><span class="setting-arrow">›</span>
+      </button>
+      <button class="setting-item danger" id="meLogoutBtn">
+        <span>退出登录</span><span class="setting-arrow">›</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- 详情视图 -->
+<div class="detail-view" id="detailView">
+  <div class="detail-nav">
+    <button class="nav-btn" id="detailBack">← 返回</button>
+    <div class="nav-title" id="detailNavTitle">倒数猫</div>
+    <button class="nav-btn link" id="detailEdit">编辑</button>
+  </div>
+  <div class="detail-card" id="detailCard"></div>
+  <div class="detail-actions">
+    <button class="btn ghost" id="detailShare">分享</button>
+    <button class="btn danger" id="detailDelete">删除</button>
+  </div>
+</div>
+
+<div class="fab-wrap">
+  <button class="fab" id="addBtn"><span class="plus">+</span><span>添加倒数日</span></button>
+</div>
+
+<!-- 底部 Tab -->
+<nav class="tab-bar" id="tabBar">
+  <button class="tab on" id="tabHome" data-tab="home">
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg>
+    <span>主页</span>
+  </button>
+  <button class="tab" id="tabMe" data-tab="me">
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>
+    <span>我的</span>
+  </button>
+</nav>
+
+<!-- 新增/编辑弹窗 -->
+<div class="mask" id="mask">
+  <div class="sheet">
+    <h3 id="sheetTitle">添加倒数日</h3>
+    <div class="field">
+      <label>事件名称</label>
+      <input id="fName" type="text" maxlength="20" placeholder="例如：生日、新年、纪念日">
+    </div>
+    <div class="field">
+      <label>目标日期</label>
+      <input id="fDate" type="date">
+    </div>
+    <div class="field">
+      <label>分类</label>
+      <div class="seg" id="seg">
+        <span data-cat="纪念日">纪念日</span>
+        <span data-cat="生日">生日</span>
+        <span data-cat="婚礼">婚礼</span>
+        <span data-cat="考试">考试</span>
+        <span data-cat="其他">其他</span>
+      </div>
+    </div>
+    <div class="field">
+      <label>自定义图片（可选，作为卡片背景）</label>
+      <div class="img-pick">
+        <div class="img-thumb" id="imgThumb">无图片</div>
+        <div class="img-opts">
+          <button type="button" id="pickImgBtn">选择本地图片</button>
+          <button type="button" class="danger" id="clearImgBtn">移除图片</button>
+        </div>
+        <input type="file" id="fImg" accept="image/*" hidden>
+      </div>
+    </div>
+    <div class="btns">
+      <button class="btn ghost" id="cancelBtn">取消</button>
+      <button class="btn primary" id="saveBtn">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 设置弹窗 -->
+<div class="mask" id="settingsMask">
+  <div class="sheet">
+    <h3>设置</h3>
+    <div class="setting-list">
+      <button class="setting-item" id="themeToggle">
+        <span class="theme-label"><span class="theme-icon" id="themeIcon">🌙</span><span id="themeText">深色模式</span></span>
+        <span class="switch" id="themeSwitch"><span class="knob"></span></span>
+      </button>
+      <button class="setting-item" id="feedbackBtn">
+        <span class="theme-label"><span class="theme-icon">💬</span><span>意见反馈</span></span>
+        <span class="setting-arrow">›</span>
+      </button>
+      <div class="setting-item static" id="versionItem">
+        <span class="theme-label"><span class="theme-icon">ℹ️</span><span>版本信息</span></span>
+        <span class="version-tag" id="versionTag">v1.4.0</span>
+      </div>
+      <button class="setting-item" id="resetDataBtn">
+        <span>恢复示例数据</span>
+        <span class="setting-arrow">›</span>
+      </button>
+      <button class="setting-item danger" id="clearAllBtn">
+        <span>清空全部倒数日</span>
+        <span class="setting-arrow">›</span>
+      </button>
+    </div>
+    <div class="setting-note">数据仅保存在本机浏览器，清除后不可恢复</div>
+    <div class="btns">
+      <button class="btn ghost" id="settingsCloseBtn">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- 反馈 / 关于弹窗 -->
+<div class="mask" id="feedbackMask">
+  <div class="sheet">
+    <h3>意见反馈</h3>
+    <div class="about-block">
+      <div class="row"><span>应用</span><b>倒数猫</b></div>
+      <div class="row"><span>版本</span><b id="aboutVersion">v1.4.0</b></div>
+      <div class="row"><span>更新日期</span><b id="aboutDate">2026-12-19</b></div>
+      <div class="row"><span>设备</span><b id="aboutDevice">—</b></div>
+      <div class="row"><span>反馈邮箱</span><b id="aboutEmail">—</b></div>
+    </div>
+    <div class="field">
+      <label>反馈内容（问题、建议或想加入的功能）</label>
+      <textarea id="fbText" maxlength="300" placeholder="请描述遇到的问题或建议，例如：希望增加农历显示…"></textarea>
+    </div>
+    <div class="field">
+      <label>联系方式（选填，方便回复）</label>
+      <input id="fbContact" type="text" maxlength="60" placeholder="邮箱 / 微信，可留空">
+    </div>
+    <div class="btns">
+      <button class="btn ghost" id="fbCancelBtn">取消</button>
+      <button class="btn primary" id="fbSubmitBtn">提交反馈</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const KEY="countdown_days_v1";
+  const THEME_KEY="countdown_theme_v1";
+  const ACCOUNTS_KEY="countdown_accounts_v1";
+  const SESSION_KEY="countdown_session_v1";
+  const APP_VERSION="1.4.0";
+  const APP_DATE="2026-12-19";
+  const FEEDBACK_EMAIL="550072727@qq.com"; // 反馈收件邮箱，留空则回退到复制文本
+  const CATS=["纪念日","生日","婚礼","考试","其他"];
+  let currentUser=loadSession();
+  let events=load();
+  let editingId=null;
+  let currentCat="纪念日";
+  let detailId=null; // 当前详情事件 id
+  let theme=loadTheme();
+  let authMode="login";
+
+  // ===== 本地账号存储 =====
+  function readAccounts(){try{return JSON.parse(localStorage.getItem(ACCOUNTS_KEY))||{}}catch(e){return{}}}
+  function writeAccounts(a){try{localStorage.setItem(ACCOUNTS_KEY,JSON.stringify(a))}catch(e){}}
+  function loadSession(){try{return localStorage.getItem(SESSION_KEY)||""}catch(e){return""}}
+  function saveSession(u){try{if(u)localStorage.setItem(SESSION_KEY,u);else localStorage.removeItem(SESSION_KEY)}catch(e){}}
+  function hashPwd(pwd){
+    const salt="dm2026_";let h1=5381,h2=52711;const s=salt+pwd;
+    for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h1=((h1<<5)+h1+c)>>>0;h2=((h2<<6)+h2+c)>>>0;}
+    return h1.toString(16).padStart(8,"0")+h2.toString(16).padStart(8,"0");
+  }
+  function validName(n){return /^[一-龥A-Za-z0-9_]{3,16}$/.test(n)}
+  function defaultAccount(){return{pass:hashPwd(""),events:defaults(),theme:"light",createdAt:Date.now()}}
+
+  function loadTheme(){
+    if(currentUser){const a=readAccounts();if(a[currentUser]&&a[currentUser].theme)return a[currentUser].theme==="dark"?"dark":"light"}
+    try{return localStorage.getItem(THEME_KEY)==="dark"?"dark":"light"}catch(e){return "light"}
+  }
+  function persistTheme(){
+    if(currentUser){const a=readAccounts();if(a[currentUser]){a[currentUser].theme=theme;writeAccounts(a);}}
+    else{try{localStorage.setItem(THEME_KEY,theme)}catch(e){}}
+  }
+  function applyTheme(){
+    document.body.dataset.theme=theme;
+    const dark=theme==="dark";
+    const tt=dark?"浅色模式":"深色模式", ti=dark?"☀️":"🌙";
+    document.getElementById("themeText").textContent=tt;
+    document.getElementById("themeIcon").textContent=ti;
+    const mt=document.getElementById("meThemeText"),mi=document.getElementById("meThemeIcon");
+    if(mt)mt.textContent=tt; if(mi)mi.textContent=ti;
+  }
+  function toggleTheme(){
+    theme=theme==="dark"?"light":"dark";
+    persistTheme();
+    applyTheme();
+  }
+  applyTheme();
+
+  const listEl=document.getElementById("list");
+  const detailView=document.getElementById("detailView");
+  const detailCard=document.getElementById("detailCard");
+  const mask=document.getElementById("mask");
+  const fName=document.getElementById("fName");
+  const fDate=document.getElementById("fDate");
+  const fImg=document.getElementById("fImg");
+  const imgThumb=document.getElementById("imgThumb");
+  const seg=document.getElementById("seg");
+  let currentImg=null; // dataURL 或 null
+
+  function load(){
+    if(currentUser){
+      const a=readAccounts();
+      return (a[currentUser]&&Array.isArray(a[currentUser].events))?a[currentUser].events:defaults();
+    }
+    try{return JSON.parse(localStorage.getItem(KEY))||defaults()}
+    catch(e){return defaults()}
+  }
+  function save(){
+    if(currentUser){
+      const a=readAccounts();
+      if(!a[currentUser])a[currentUser]=defaultAccount();
+      a[currentUser].events=events;
+      writeAccounts(a);
+      return;
+    }
+    try{localStorage.setItem(KEY,JSON.stringify(events))}
+    catch(e){
+      alert("本地存储空间不足，已保存事件但未能保留图片");
+      events.forEach(ev=>{if(ev.img)delete ev.img});
+      try{localStorage.setItem(KEY,JSON.stringify(events))}catch(_){}
+    }
+  }
+  function defaults(){
+    const today=new Date();
+    function iso(d){return d.toISOString().slice(0,10)}
+    const newYear=new Date(today.getFullYear()+1,0,1);
+    const bday=new Date(today.getFullYear(),11,25);
+    return [
+      {id:uid(),name:"New Year",date:iso(newYear),cat:"纪念日"},
+      {id:uid(),name:"生日",date:iso(bday),cat:"生日"}
+    ];
+  }
+  function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+
+  function startOfDay(d){return new Date(d.getFullYear(),d.getMonth(),d.getDate())}
+  function diffDays(target){
+    const a=startOfDay(new Date()),b=startOfDay(new Date(target+"T00:00:00"));
+    return Math.round((b-a)/86400000);
+  }
+  function fmtDate(isoStr){
+    const d=new Date(isoStr+"T00:00:00");
+    const wd=["日","一","二","三","四","五","六"][d.getDay()];
+    return `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日 周${wd}`;
+  }
+
+  function render(){
+    const today=startOfDay(new Date());
+    document.getElementById("todayLine").textContent=
+      `${today.getFullYear()}年${today.getMonth()+1}月${today.getDate()}日 周${["日","一","二","三","四","五","六"][today.getDay()]}`;
+    const h=new Date().getHours();
+    document.getElementById("greet").textContent=
+      h<6?"夜深了":h<12?"早上好":h<18?"下午好":"晚上好";
+
+    // 按距今天数升序
+    events.sort((a,b)=>diffDays(a.date)-diffDays(b.date));
+    listEl.innerHTML="";
+    if(events.length===0){
+      listEl.innerHTML=`<div class="empty"><div class="big">🗓️</div><p>还没有倒数日<br>点击下方按钮添加一个值得期待的日子</p></div>`;
+      return;
+    }
+    events.forEach((ev,i)=>{
+      const n=diffDays(ev.date);
+      const past=n<0;
+      const card=document.createElement("div");
+      card.className="card"+(past?" past":"")+(ev.img?" has-img":"");
+      card.style.animationDelay=Math.min(i*70,350)+"ms";
+      const bg=ev.img?`<div class="bg" style="background-image:url('${ev.img}')"></div>`:"";
+      card.innerHTML=`
+        ${bg}
+        <div class="card-top">
+          <div class="card-name">${escapeHtml(ev.name)}</div>
+          <div class="tag">${escapeHtml(ev.cat)}</div>
+        </div>
+        <div class="card-mid">
+          <div class="days">${past?Math.abs(n):n}</div>
+          <div class="days unit">${past?"天前":"天后"}</div>
+        </div>
+        <div class="card-bottom">
+          <div class="date">📅 ${fmtDate(ev.date)}</div>
+          <div class="card-actions">
+            <button class="icon-btn" data-act="edit" title="编辑">✏️</button>
+            <button class="icon-btn" data-act="del" title="删除">🗑️</button>
+          </div>
+        </div>`;
+      card.querySelector('[data-act="edit"]').onclick=(e)=>{e.stopPropagation();openSheet(ev)};
+      card.querySelector('[data-act="del"]').onclick=(e)=>{
+        e.stopPropagation();
+        if(confirm(`确定删除「${ev.name}」吗？`)){
+          events=events.filter(x=>x.id!==ev.id);save();render();
+        }
+      };
+      card.onclick=()=>openDetail(ev.id);
+      listEl.appendChild(card);
+    });
+  }
+
+  function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+
+  function openDetail(id){
+    const ev=events.find(x=>x.id===id);
+    if(!ev){backToList();return}
+    detailId=id;
+    renderDetail(ev);
+    detailView.classList.add("show");
+    document.body.classList.add("in-detail");
+    window.scrollTo(0,0);
+  }
+  function backToList(){
+    detailId=null;
+    detailView.classList.remove("show");
+    document.body.classList.remove("in-detail");
+    render();
+  }
+  function renderDetail(ev){
+    const n=diffDays(ev.date);
+    const past=n<0;
+    document.getElementById("detailNavTitle").textContent=ev.name;
+    const headText=past?`${ev.name} 已过去`:`${ev.name} 还有`;
+    const bg=ev.img?`<div class="bg" style="background-image:url('${ev.img}')"></div>`:"";
+    detailCard.className="detail-card"+(ev.img?" has-img":"");
+    detailCard.innerHTML=`
+      ${bg}
+      <div class="detail-head">${escapeHtml(headText)}</div>
+      <div class="detail-body">
+        <div class="detail-num">${past?Math.abs(n):n}</div>
+        <div class="detail-unit">${past?"天前":"天后"}</div>
+        <div class="detail-divider"></div>
+        <div class="detail-target">目标日：<b>${fmtDate(ev.date)}</b></div>
+        <div class="detail-tags"><div class="tag">${escapeHtml(ev.cat)}</div></div>
+      </div>`;
+  }
+
+  function openSheet(ev){
+    editingId=ev?ev.id:null;
+    document.getElementById("sheetTitle").textContent=ev?"编辑倒数日":"添加倒数日";
+    fName.value=ev?ev.name:"";
+    fDate.value=ev?ev.date:new Date().toISOString().slice(0,10);
+    currentCat=ev?ev.cat:"纪念日";
+    currentImg=ev&&ev.img?ev.img:null;
+    syncSeg();
+    syncThumb();
+    mask.classList.add("show");
+    setTimeout(()=>fName.focus(),200);
+  }
+  function syncThumb(){
+    if(currentImg){
+      imgThumb.style.backgroundImage=`url('${currentImg}')`;
+      imgThumb.textContent="";
+    }else{
+      imgThumb.style.backgroundImage="";
+      imgThumb.textContent="无图片";
+    }
+  }
+  // 压缩本地图片，避免 localStorage 超限
+  function compressImage(file,maxW,maxQ,cb){
+    const img=new Image();
+    const url=URL.createObjectURL(file);
+    img.onload=()=>{
+      const ratio=Math.min(1,maxW/img.width);
+      const w=Math.round(img.width*ratio),h=Math.round(img.height*ratio);
+      const c=document.createElement("canvas");
+      c.width=w;c.height=h;
+      c.getContext("2d").drawImage(img,0,0,w,h);
+      URL.revokeObjectURL(url);
+      cb(c.toDataURL("image/jpeg",maxQ));
+    };
+    img.onerror=()=>{URL.revokeObjectURL(url);alert("图片读取失败，请换一张")};
+    img.src=url;
+  }
+  function syncSeg(){
+    [...seg.children].forEach(s=>s.classList.toggle("on",s.dataset.cat===currentCat));
+  }
+  seg.addEventListener("click",e=>{
+    const s=e.target.closest("span");if(!s)return;
+    currentCat=s.dataset.cat;syncSeg();
+  });
+
+  document.getElementById("pickImgBtn").onclick=()=>fImg.click();
+  fImg.addEventListener("change",()=>{
+    if(!fImg.files||!fImg.files[0])return;
+    compressImage(fImg.files[0],640,0.82,data=>{currentImg=data;syncThumb()});
+    fImg.value="";
+  });
+  document.getElementById("clearImgBtn").onclick=()=>{currentImg=null;syncThumb()};
+
+  document.getElementById("detailBack").onclick=backToList;
+  document.getElementById("detailEdit").onclick=()=>{
+    const ev=events.find(x=>x.id===detailId);
+    if(ev) openSheet(ev);
+  };
+  document.getElementById("detailDelete").onclick=()=>{
+    const ev=events.find(x=>x.id===detailId);
+    if(!ev)return;
+    if(confirm(`确定删除「${ev.name}」吗？`)){
+      events=events.filter(x=>x.id!==ev.id);save();backToList();
+    }
+  };
+  document.getElementById("detailShare").onclick=()=>{
+    const ev=events.find(x=>x.id===detailId);
+    if(!ev)return;
+    const n=diffDays(ev.date);
+    const text=`${ev.name} ${n<0?"已过去":"还有"} ${Math.abs(n)} 天（${fmtDate(ev.date)}）`;
+    if(navigator.share){navigator.share({title:ev.name,text:text}).catch(()=>{})}
+    else if(navigator.clipboard){navigator.clipboard.writeText(text).then(()=>alert("已复制到剪贴板"))}
+  };
+
+  document.getElementById("addBtn").onclick=()=>openSheet(null);
+  const topAddBtn=document.getElementById("topAddBtn");
+  topAddBtn.onclick=()=>{
+    topAddBtn.classList.remove("spinning");
+    void topAddBtn.offsetWidth;
+    topAddBtn.classList.add("spinning");
+    setTimeout(()=>topAddBtn.classList.remove("spinning"),500);
+    openSheet(null);
+  };
+  document.getElementById("cancelBtn").onclick=()=>mask.classList.remove("show");
+  mask.addEventListener("click",e=>{if(e.target===mask)mask.classList.remove("show")});
+
+  // ===== 设置面板 =====
+  const settingsMask=document.getElementById("settingsMask");
+  const openSettings=()=>settingsMask.classList.add("show");
+  const closeSettings=()=>settingsMask.classList.remove("show");
+  document.getElementById("settingsBtn").onclick=openSettings;
+  document.getElementById("settingsCloseBtn").onclick=closeSettings;
+  settingsMask.addEventListener("click",e=>{if(e.target===settingsMask)closeSettings()});
+  document.getElementById("themeToggle").onclick=toggleTheme;
+  document.getElementById("clearAllBtn").onclick=()=>{
+    if(events.length===0){closeSettings();return}
+    if(confirm("确定清空全部倒数日吗？此操作不可恢复。")){
+      events=[];save();render();closeSettings();
+    }
+  };
+  document.getElementById("resetDataBtn").onclick=()=>{
+    events=defaults();save();render();closeSettings();
+  };
+
+  // ===== 反馈 / 关于 =====
+  const feedbackMask=document.getElementById("feedbackMask");
+  const fbText=document.getElementById("fbText");
+  const fbContact=document.getElementById("fbContact");
+  function deviceName(){
+    const ua=navigator.userAgent||"";
+    if(/iPhone/i.test(ua))return "iPhone";
+    if(/iPad/i.test(ua))return "iPad";
+    if(/Android/i.test(ua))return "Android";
+    if(/Windows/i.test(ua))return "Windows";
+    if(/Mac OS X/i.test(ua))return "macOS";
+    if(/Linux/i.test(ua))return "Linux";
+    return "Web";
+  }
+  document.getElementById("versionTag").textContent="v"+APP_VERSION;
+  function openFeedback(){
+    closeSettings();
+    document.getElementById("aboutVersion").textContent="v"+APP_VERSION;
+    document.getElementById("aboutDate").textContent=APP_DATE;
+    document.getElementById("aboutDevice").textContent=deviceName();
+    document.getElementById("aboutEmail").textContent=FEEDBACK_EMAIL||"未配置";
+    feedbackMask.classList.add("show");
+  }
+  document.getElementById("feedbackBtn").onclick=openFeedback;
+  document.getElementById("fbCancelBtn").onclick=()=>feedbackMask.classList.remove("show");
+  feedbackMask.addEventListener("click",e=>{if(e.target===feedbackMask)feedbackMask.classList.remove("show")});
+  document.getElementById("fbSubmitBtn").onclick=()=>{
+    const text=fbText.value.trim();
+    if(!text){alert("请先填写反馈内容");return}
+    const contact=fbContact.value.trim();
+    const subject=`【倒数猫反馈】v${APP_VERSION}`;
+    const body=`版本：v${APP_VERSION}\n设备：${deviceName()}\n联系方式：${contact||"无"}\n\n反馈：\n${text}`;
+    const finish=()=>{
+      fbText.value="";fbContact.value="";
+      feedbackMask.classList.remove("show");
+    };
+    if(FEEDBACK_EMAIL){
+      // 调起本机邮件客户端，收件人/主题/正文自动填好
+      const mailto=`mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      window.location.href=mailto;
+      finish();
+    }else{
+      // 未配置邮箱：复制反馈文本，便于手动粘贴发送
+      const payload=`【倒数猫 反馈】\n版本：v${APP_VERSION}\n设备：${deviceName()}\n联系方式：${contact||"无"}\n反馈：${text}`;
+      if(navigator.clipboard&&navigator.clipboard.writeText){
+        navigator.clipboard.writeText(payload).then(()=>{alert("尚未配置收件邮箱，反馈已复制，请粘贴后发送。");finish()})
+          .catch(()=>{alert(payload);finish()});
+      }else{alert(payload);finish()}
+    }
+  };
+
+  // ===== 底部 Tab =====
+  function setTab(t){
+    document.body.dataset.tab=t;
+    document.getElementById("tabHome").classList.toggle("on",t==="home");
+    document.getElementById("tabMe").classList.toggle("on",t==="me");
+    if(t==="me")renderProfile();
+    window.scrollTo(0,0);
+  }
+  document.getElementById("tabHome").onclick=()=>setTab("home");
+  document.getElementById("tabMe").onclick=()=>setTab("me");
+
+  // ===== 我的页 / 本地账号 =====
+  function updateHomeTitle(){
+    const t=document.getElementById("homeTitle");
+    if(currentUser){
+      t.textContent=currentUser.length>10?currentUser.slice(0,10)+"…":currentUser;
+    }else{
+      t.innerHTML='倒数<span class="em">猫</span>';
+    }
+  }
+  function renderProfile(){
+    updateHomeTitle();
+    const ab=document.getElementById("authBlock"),pb=document.getElementById("profileBlock");
+    if(currentUser){
+      ab.style.display="none";pb.style.display="block";
+      const acc=readAccounts()[currentUser]||defaultAccount();
+      document.getElementById("meAvatar").textContent=currentUser.slice(0,1).toUpperCase();
+      document.getElementById("meName").textContent=currentUser;
+      const d=new Date(acc.createdAt);
+      document.getElementById("meMeta").textContent="注册于 "+`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+      document.getElementById("meCount").textContent=events.length;
+      document.getElementById("meUpcoming").textContent=events.filter(ev=>diffDays(ev.date)>=0).length;
+      document.getElementById("meVersionTag").textContent="v"+APP_VERSION;
+    }else{
+      ab.style.display="block";pb.style.display="none";
+      setAuthMode("login");
+    }
+  }
+  function setAuthMode(m){
+    authMode=m;
+    const reg=m==="register";
+    document.getElementById("authTitle").textContent=reg?"注册":"登录";
+    document.getElementById("authSub").textContent=reg?"创建本机账号，隔离保存你的倒数日数据":"登录后在本机保存你的倒数日数据";
+    document.getElementById("auPwd2Wrap").style.display=reg?"block":"none";
+    document.getElementById("auSubmit").textContent=reg?"注册并进入":"登录";
+    document.getElementById("auSwitchLine").innerHTML=reg?'已有账号？<a id="auSwitch">去登录</a>':'还没有账号？<a id="auSwitch">去注册</a>';
+    document.getElementById("auSwitch").onclick=()=>setAuthMode(authMode==="login"?"register":"login");
+  }
+  function afterAuth(){
+    events=load();render();renderProfile();setTab("home");
+  }
+  document.getElementById("auSubmit").onclick=()=>{
+    const name=document.getElementById("auName").value.trim();
+    const pwd=document.getElementById("auPwd").value;
+    const pwd2=document.getElementById("auPwd2").value;
+    if(!validName(name)){alert("用户名需 3-16 位，可含字母、数字、中文或下划线");return}
+    if(pwd.length<4){alert("密码至少 4 位");return}
+    const accounts=readAccounts();
+    if(authMode==="register"){
+      if(accounts[name]){alert("该用户名已存在，请直接登录或换一个");return}
+      if(pwd!==pwd2){alert("两次输入的密码不一致");return}
+      accounts[name]={pass:hashPwd(pwd),events:defaults(),theme:"light",createdAt:Date.now()};
+      writeAccounts(accounts);
+      currentUser=name;saveSession(name);
+      theme="light";persistTheme();applyTheme();
+      afterAuth();
+    }else{
+      const acc=accounts[name];
+      if(!acc||acc.pass!==hashPwd(pwd)){alert("用户名或密码不正确");return}
+      currentUser=name;saveSession(name);
+      theme=acc.theme==="dark"?"dark":"light";persistTheme();applyTheme();
+      afterAuth();
+    }
+  };
+  function logout(){
+    if(!currentUser)return;
+    if(confirm("确定退出登录吗？本机当前账号数据仍会保留。")){
+      currentUser="";saveSession("");
+      events=load();theme=loadTheme();persistTheme();applyTheme();render();renderProfile();
+    }
+  }
+  document.getElementById("meLogoutBtn").onclick=logout;
+  document.getElementById("meThemeToggle").onclick=toggleTheme;
+  document.getElementById("meFeedbackBtn").onclick=openFeedback;
+  document.getElementById("meResetBtn").onclick=()=>{events=defaults();save();render();renderProfile()};
+  document.getElementById("meClearBtn").onclick=()=>{
+    if(events.length===0){renderProfile();return}
+    if(confirm("确定清空我的全部倒数日吗？此操作不可恢复。")){
+      events=[];save();render();renderProfile();
+    }
+  };
+
+  document.getElementById("saveBtn").onclick=()=>{
+    const name=fName.value.trim();
+    const date=fDate.value;
+    if(!name){alert("请填写事件名称");return}
+    if(!date){alert("请选择目标日期");return}
+    if(editingId){
+      const ev=events.find(x=>x.id===editingId);
+      ev.name=name;ev.date=date;ev.cat=currentCat;ev.img=currentImg;
+    }else{
+      events.push({id:uid(),name,date,cat:currentCat,img:currentImg});
+    }
+    save();
+    const cur=detailId?events.find(x=>x.id===detailId):null;
+    if(cur){renderDetail(cur)}else{render()}
+    mask.classList.remove("show");
+  };
+
+  render();
+  renderProfile();
+})();
+</script>
+</body>
+</html>
